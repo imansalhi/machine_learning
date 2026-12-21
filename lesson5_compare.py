@@ -42,6 +42,19 @@ train = [
     ("میز چوبی دست دوم", "نامشخص"),
     ("کتاب داستان نو", "نامشخص"),
     ("صندلی اداری", "نامشخص"),
+    ("گوشی پیکسل ۷ سالم، قاب هم همراهشه", "موبایل"),
+    ("فقط قاب پیکسل ۷، بدون گوشی", "لوازم جانبی موبایل"),
+    ("فروش گوشی گلکسی A55 سالم، ۲۵۶ گیگ", "موبایل"),
+    ("قاب ژله‌ای مخصوص گلکسی A55", "لوازم جانبی موبایل"),
+    (
+    "گوشی شیائومی نوت ۱۲ رو می‌فروشم، قاب هم داره",
+    "موبایل",
+),
+(
+    "قاب گوشی شیائومی نوت ۱۲ رو می‌فروشم، خود گوشی فروشی نیست",
+    "لوازم جانبی موبایل",
+),
+
 ]
 
 # این سه آگهی را هنگام آموزش به مدل نمی‌دهیم.
@@ -76,16 +89,13 @@ y_train = torch.tensor(
     dtype=torch.long,
 )
 
-print("label_to_id:", label_to_id)
-print("X_train.shape:", tuple(X_train.shape))
-print("y_train.shape:", tuple(y_train.shape))
 torch.manual_seed(42)
 head = torch.nn.Linear(X_train.shape[1], len(labels))
 criterion = torch.nn.CrossEntropyLoss()
 optimizer = torch.optim.SGD(head.parameters(), lr=0.01)
 
 # آموزش: فقط با آگهی‌های train
-for epoch in range(10):
+for epoch in range(100):
     optimizer.zero_grad()
     logits = head(X_train)
     loss = criterion(logits, y_train)
