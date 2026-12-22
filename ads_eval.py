@@ -1,4 +1,4 @@
-from ads_predict import predict_category
+from ads_predict import predict_category,predict_category_scores
 
 test=[
     ("آیفون ۱۲ با خط‌وخش، بدون شارژر", "موبایل"),
@@ -22,16 +22,10 @@ for text , actual in test:
 
 print(f"\n result: {correct} from {len(test)}")
 
+scores= predict_category_scores("یخچال سامسونگ سالم با ضمانت")
+scorelist = [{label:t} for t,label in scores]
+print(f"scores:\n {scorelist}")
 
-
-print("A:", predict_category("خود گوشی گلکسی A55 رو می‌فروشم، قاب هم داره"))
-print("B:", predict_category("گوشی گلکسی A55 رو می‌فروشم، قاب هم داره"))
-print("C:", predict_category("گوشی گلکسی A55 رو می‌فروشم"))
-print("D:", predict_category("گوشی گلکسی A55"))
-print("E:", predict_category("گوشی پیکسل ۷"))
-print("F:", predict_category("گوشی پیکسل ۷ رو می‌فروشم"))
-
-
-
-
-
+scores= predict_category_scores("تیبا سفید، تک‌برگ، آماده انتقال")
+scorelist = [{label:t} for t,label in scores]
+print(f"scores:\n {scorelist}")
