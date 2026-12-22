@@ -25,6 +25,13 @@ def predict_category(text: str) -> str:
     predicted_id = head(features).argmax(dim=1).item()
     return labels[predicted_id]
 
+@torch.no_grad()
+def predict_category_scores(text):
+    inputs = tokenizer([text], truncation=True, return_tensors="pt")
+    features = model(**inputs).last_hidden_state[:, 0, :]
+    scores = head(features).squeeze(0)
+    return zip(labels, scores.tolist())
+
 
 if __name__ == "__main__":
     print(predict_category("کاور سامسونگ S23"))
