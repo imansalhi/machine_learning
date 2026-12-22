@@ -22,10 +22,3 @@ for text , actual in test:
 
 print(f"\n result: {correct} from {len(test)}")
 
-scores= predict_category_scores("یخچال سامسونگ سالم با ضمانت")
-scorelist = [{label:t} for t,label in scores]
-print(f"scores:\n {scorelist}")
-
-scores= predict_category_scores("تیبا سفید، تک‌برگ، آماده انتقال")
-scorelist = [{label:t} for t,label in scores]
-print(f"scores:\n {scorelist}")
