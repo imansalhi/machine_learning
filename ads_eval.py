@@ -1,4 +1,6 @@
-from ads_predict import predict_category,predict_category_scores
+from ads_predict import predict_category as predict_baseline
+from ads_predict_finetuned import predict_category as predict_finetuned
+
 
 test=[
     ("آیفون ۱۲ با خط‌وخش، بدون شارژر", "موبایل"),
@@ -9,16 +11,23 @@ test=[
     ("سمند مدل ۹۶، تعویض با پراید", "خودرو"),
     ("یخچال سامسونگ سالم با ضمانت", "نامشخص"),
     ("میز تحریر تاشو، کم‌کارکرد", "نامشخص"),
+    ("کفش تیبا سایز ۴۲، نو و جعبه‌دار", "نامشخص"),
 ]
 
-correct = 0
+baseline_correct = 0
+finetuned_correct = 0
 
-for text , actual in test:
-    predicted= predict_category(text)
-    is_correct = predicted==actual
-    correct +=int(is_correct)
-    mark = "✓" if is_correct else "✗"
-    print(f"{mark} {text} predicted: {predicted} | true answer is: {actual}")
+for text, expected in test:
+    baseline = predict_baseline(text)
+    finetuned = predict_finetuned(text)
 
-print(f"\n result: {correct} from {len(test)}")
+    baseline_correct += int(baseline == expected)
+    finetuned_correct += int(finetuned == expected)
+
+    print(f"{text} | Expected: {expected} | Baseline: {baseline} | Fine-tuned: {finetuned}")
+
+
+print(f"\n lesson5: {baseline_correct}/{len(test)}")
+print(f"finetuned: {finetuned_correct}/{len(test)}")
+
 
