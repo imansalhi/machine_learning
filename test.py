@@ -1,9 +1,15 @@
+import os
 from pathlib import Path
 
 import torch
+from dotenv import load_dotenv
 from torch import nn
 
 from train_data import train
+
+load_dotenv()
+
+api_key = os.getenv("API_KEY")
 
 x = torch.zeros(3, 4, 100)
 head = nn.Linear(x.shape[-1], 3)
