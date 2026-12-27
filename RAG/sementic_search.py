@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 
 import numpy as np
+from data import tests
 from dotenv import load_dotenv
 from openai import OpenAI
 from rank_bm25 import BM25Okapi
@@ -53,16 +54,6 @@ else:
 
 
 def testing(ranker):
-    tests = [
-        ("چطور سفارشم رو پس بدم؟", 1),
-        ("تا چند روز بعد از تحویل می‌تونم کالا رو پس بدم؟", 1),
-        ("کد رهگیری سفارش رو چطور می‌گیرم؟", 2),
-        ("می‌تونم با کارت بانکی پرداخت کنم؟", 3),
-        ("سفارشم هنوز ارسال نشده، چطور لغوش کنم؟", 4),
-        ("هنوز بسته رو نفرستادین؛ می‌خوام سفارشم رو کنسل کنم. از کجا؟", 4),
-        ("هنوز بسته رو نفرستادین؛ می‌خوام سفارشم رو لغو کنم. از کجا؟", 4),
-        ("بسته دیروز به دستم رسید و نمی‌خوامش. باید چیکار کنم؟", 1),
-    ]
 
     top_k = 2
     hits = 0
@@ -89,36 +80,29 @@ def rank_chunks(question):
     return ranking, scores
 
 
-def answer_question(query):
-    ranking, scores = rank_chunks(query)
-    print("ranking:", ranking)
-    print(f"Query: {query}")
-
-    for rank, i in enumerate(ranking, start=1):
-        print(
-            f"{rank}. Score: {scores[i]:.3f} | Source: {source.name} | Chunk: {i + 1} | {documents[i]}"
-        )
-
-    top_k = 2
-    context = "\n\n".join(
-        f"[{source.name} | Chunk {i + 1}]\n{documents[i]}" for i in ranking[:top_k]
-    )
-
+def generate_answer(question, context):
     prompt = f"""فقط بر اساس متن زیر به سؤال جواب بده.
-    اگر متن اطلاعات کافی ندارد، بگو «در متن اطلاعات کافی نیست».
-    اگر جواب دادی، نام فایل و شمارهٔ تکه را هم ذکر کن.
+اگر متن اطلاعات کافی ندارد، بگو «در متن اطلاعات کافی نیست».
+اگر جواب دادی، نام فایل و شمارهٔ تکه را هم ذکر کن.
 
-    متن:
-    {context}
+متن:
+{context}
 
-    سؤال: {query}
-    """
-
+سؤال: {question}
+"""
     response = client.chat.completions.create(
         model="gpt-4o",
         messages=[{"role": "user", "content": prompt}],
     )
     return response.choices[0].message.content
+
+
+def answer_question(query):
+    ranking, _ = rank_chunks(query)
+    context = "\n\n".join(
+        f"[{source.name} | Chunk {i + 1}]\n{documents[i]}" for i in ranking[:2]
+    )
+    return generate_answer(query, context), context
 
 
 def rank_hybrid(question, k=60):
@@ -134,21 +118,22 @@ def rank_hybrid(question, k=60):
 
 
 if __name__ == "__main__":
-    question = "چطور سفارشم رو پس بدم؟"
+    # question = "چطور سفارشم رو پس بدم؟"
 
-    for name, ranker in [
-        ("E5", rank_chunks),
-        ("BM25", rank_keywords),
-        ("Hybrid", rank_hybrid),
-    ]:
-        ranking, scores = ranker(question)
-        print(f"\n{name}")
-        for i in ranking[:2]:
-            print(f"Chunk {i + 1} | score={scores[i]:.4f}")
+    # for name, ranker in [
+    #     ("E5", rank_chunks),
+    #     ("BM25", rank_keywords),
+    #     ("Hybrid", rank_hybrid),
+    # ]:
+    #     ranking, scores = ranker(question)
+    #     print(f"\n{name}")
+    #     for i in ranking[:2]:
+    #         print(f"Chunk {i + 1} | score={scores[i]:.4f}")
 
     while True:
         query = input("ask question and for exit type <exit>:")
         if query.lower() == "exit":
             break
         if query:
-            print("answer is:", answer_question(query))
+            answer, _ = answer_question(query)
+            print("answer is:", answer)
