@@ -1,9 +1,11 @@
 import os
+import re
 from pathlib import Path
 
 import numpy as np
 from dotenv import load_dotenv
 from openai import OpenAI
+from rank_bm25 import BM25Okapi
 from sentence_transformers import SentenceTransformer
 
 load_dotenv()
@@ -18,9 +20,20 @@ guide = source.read_text(encoding="utf-8")
 documents = [chunk.strip() for chunk in guide.split("\n\n") if chunk.strip()]
 
 
-# query = "هزینهٔ ارسال چقدره؟"
+def tokenize(text):
+    text = text.replace("ي", "ی").replace("ك", "ک")
+    text = text.replace("\u200c", " ")
+    text = re.sub(r"[\u064b-\u065f]", "", text)
+    return re.findall(r"[^\W_]+", text)
 
-# query = "چطور سفارشم رو پس بدم؟"
+
+bm25 = BM25Okapi([tokenize(chunk) for chunk in documents])
+
+
+def rank_keywords(question):
+    scores = bm25.get_scores(tokenize(question))
+    ranking = np.argsort(-scores, kind="stable")
+    return ranking, scores
 
 
 model = SentenceTransformer("intfloat/multilingual-e5-small")
@@ -39,7 +52,7 @@ else:
     print("read from disk and cache created")
 
 
-def testing():
+def testing(ranker):
     tests = [
         ("چطور سفارشم رو پس بدم؟", 1),
         ("تا چند روز بعد از تحویل می‌تونم کالا رو پس بدم؟", 1),
@@ -55,7 +68,7 @@ def testing():
     hits = 0
 
     for question, expected_chunk in tests:
-        ranking, scores = rank_chunks(question)
+        ranking, scores = ranker(question)
         retrieved = [int(i) + 1 for i in ranking[:top_k]]
 
         hit = expected_chunk in retrieved
@@ -108,9 +121,33 @@ def answer_question(query):
     return response.choices[0].message.content
 
 
+def rank_hybrid(question, k=60):
+    e5_ranking, _ = rank_chunks(question)
+    bm25_ranking, _ = rank_keywords(question)
+
+    scores = np.zeros(len(documents), dtype=float)
+    for ranking in (e5_ranking, bm25_ranking):
+        for rank, i in enumerate(ranking, start=1):
+            scores[i] += 1 / (k + rank)
+
+    return np.argsort(-scores, kind="stable"), scores
+
+
 if __name__ == "__main__":
+    question = "چطور سفارشم رو پس بدم؟"
+
+    for name, ranker in [
+        ("E5", rank_chunks),
+        ("BM25", rank_keywords),
+        ("Hybrid", rank_hybrid),
+    ]:
+        ranking, scores = ranker(question)
+        print(f"\n{name}")
+        for i in ranking[:2]:
+            print(f"Chunk {i + 1} | score={scores[i]:.4f}")
+
     while True:
-        query = input("ask question and for exit type <exite>:")
+        query = input("ask question and for exit type <exit>:")
         if query.lower() == "exit":
             break
         if query:
